@@ -2,6 +2,7 @@
 #include "engine.hpp"
 #include "audio.hpp"
 #include "input.hpp"
+#include "physics.hpp"
 #include "renderer.hpp"
 #include "resources.hpp"
 #include "settings.hpp"
@@ -44,6 +45,12 @@ EntityManager &Scene::get_entities()
 bool Scene::is_loaded() const
 {
     return _loaded;
+}
+
+// gives back true if this scene uses physics
+bool Scene::uses_physics() const
+{
+    return _uses_physics;
 }
 
 //----------GameSystem--------------
@@ -177,6 +184,14 @@ void GameSystem::_update(const float &dt)
 {
     if (!_active_scene)
         return;
+
+    // physics first, then the game reads the new positions, lab 7
+    // only for scenes that use it, so the dungeon freezes while another scene is showing
+    if (_physics_enabled && _active_scene->uses_physics())
+    {
+        Physics::update(dt);
+    }
+
     _active_scene->update(dt);
     Renderer::update(dt);
 }

@@ -26,8 +26,14 @@ public:
     EntityManager &get_entities();
     bool is_loaded() const;
 
+    // does this scene use physics? physics only steps for scenes that do
+    bool uses_physics() const;
+
 protected:
     EntityManager _entities;
+
+    // set to true in a scene that wants physics
+    bool _uses_physics = false;
 
 private:
     friend class GameSystem; // only GameSystem may set _loaded
