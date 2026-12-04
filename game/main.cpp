@@ -67,7 +67,7 @@ public:
    void load() override {
     ls::set_offset({0.f, 120.f});
     ls::set_texture(Resources::get<sf::Texture>
-("img/tiny_dungeon.png").get());
+("img/tilemap_packed.png").get());
     for (auto t : {ls::EMPTY, ls::START, ls::ENEMY, ls::BOSS, ls::CHEST, ls::NPC, ls::WAYPOINT}) {
       ls::set_tile_rects(t, {tile(48), tile(48), tile(48), tile(49)});
     }
@@ -82,12 +82,12 @@ public:
     }
     auto wizard = make_entity();
     wizard->set_position(ls::get_start_position());
-    wizard->add_component<SpriteComponent>("img/tiny_dungeon.png", tile(84)) -> set_scale(4.f);
+    wizard->add_component<SpriteComponent>("img/tilemap_packed.png", tile(84)) -> set_scale(4.f);
     wizard->add_component<PlayerPhysicsComponent>(22.f, 320.f);
     wizard->add_component<QuitComponent>();
     auto rat = make_entity();
     rat->set_position(ls::get_tile_center({20, 2}));
-    rat->add_component<SpriteComponent>("img/tiny_dungeon.png", tile(123)) -> set_scale(4.f);
+    rat->add_component<SpriteComponent>("img/tilemap_packed.png", tile(123)) -> set_scale(4.f);
     rat->add_component<PhysicsComponent>(true)->create_circle_shape(22.f, 1.f, 0.f, 0.f);
     rat->add_component<PathfindingComponent>(150.f);
     auto sm = rat->add_component<StateMachineComponent>();
