@@ -1,135 +1,172 @@
-// engine tests cpp file, small self-checking tests for the engine (no window needed)
+// ai_cmps.cpp - see ai_cmps.hpp (Labs 8 and 9)
 #include "ai_cmps.hpp"
 #include "astar.hpp"
-#include "decision_tree.hpp"
-#include "ecm.hpp"
 #include "level_system.hpp"
-#include <cstdio>
-#include <fstream>
-#include <iostream>
-#include <string>
+#include "math.hpp"
+#include "physics_cmps.hpp"
 
 using ls = LevelSystem;
 
-static int failures = 0;
-#define ENGINE_TEST_CHECK(cond) do { if (!(cond)) { std::cerr << "FAIL line " << __LINE__ << ": " #cond << std::endl; ++failures; } } while (0)
-class CounterComponent : public Component {
-public:
-explicit CounterComponent(Entity *p) : Component(p) {}
-void update(const float &) override { ++count; }
-void render() override {}
-int count = 0;
+// ------------------------------------------------------------- Steering ---
+
+// Lab 9 version (lambdas stored in std::function).
+SteeringFunction SteeringBehaviours::seek =
+    [](const sf::Vector2f &target, const sf::Vector2f &self) -> SteeringOutput {
+  return {math::normalize(target - self), 0.f};
 };
 
-class DerivedCounter : public CounterComponent {
-public:
-explicit DerivedCounter(Entity *p) : CounterComponent(p) {}
+SteeringFunction SteeringBehaviours::flee =
+    [](const sf::Vector2f &target, const sf::Vector2f &self) -> SteeringOutput {
+  return {math::normalize(self - target), 0.f};
 };
 
-class FlagState : public State {
-public:
-  explicit FlagState(int &target, int value) : _t(target), _v(value) {}
-  void execute(Entity *, const float &) override { _t = _v; }
-private:
-  int &_t;
-  int _v;
+SteeringFunction SteeringBehaviours::stationary =
+    [](const sf::Vector2f &, const sf::Vector2f &) -> SteeringOutput {
+  return {{0.f, 0.f}, 0.f};
 };
 
-int main() {
-  //LevelSystem: parsing with Windows line endings and no final newline
-  {
-    std::ofstream f("test_level.txt", std::ios::binary);
-    f << "wwwww\r\nws  w\r\nw w e\r\nwwwww"; //CRLF + missing final newline
-  }
-  ls::load_level("test_level.txt", 10.f);
-  ENGINE_TEST_CHECK(ls::get_width() == 5);
-  ENGINE_TEST_CHECK(ls::get_height() == 4);
-  ENGINE_TEST_CHECK(ls::get_tile({1, 1}) == ls::START);
-  ENGINE_TEST_CHECK(ls::get_tile({4, 2}) == ls::END);
-  ENGINE_TEST_CHECK(ls::get_tile_at({15.f, 15.f}) == ls::START);
-  ENGINE_TEST_CHECK(ls::get_tile_at({-5.f, 0.f}) == ls::WALL); 
-  ENGINE_TEST_CHECK(ls::find_tiles(ls::WALL).size() == 14);
-  
-  //every wall tile covered once
-  {
-    auto groups = ls::get_groups(ls::WALL);
-    int covered = 0;
-    for (auto &g : groups) covered += g.size.x * g.size.y;
-    ENGINE_TEST_CHECK(covered == 14);
-    ENGINE_TEST_CHECK(groups.size() < 14);
-  }
-  //A* path from start to the end tile
-  {
-    auto path = a_star::path_find({1, 1}, {3, 2});
-    ENGINE_TEST_CHECK(!path.empty());
-    ENGINE_TEST_CHECK(path.back() == sf::Vector2i(3, 2));
-    ENGINE_TEST_CHECK(path.size() == 3); // (2,1) (3,1) (3,2)
-    for (auto &p : path) ENGINE_TEST_CHECK(ls::is_walkable(p));
+SteeringFunction SteeringBehaviours::arrive =
+    [](const sf::Vector2f &target, const sf::Vector2f &self) -> SteeringOutput {
+  const sf::Vector2f to_target = target - self;
+  const float dist = math::length(to_target);
+  if (dist < 2.f) return {{0.f, 0.f}, 0.f};
+  // Full speed outside the radius, slowing linearly inside it.
+  const float scale = dist < SteeringBehaviours::arrive_radius
+                          ? dist / SteeringBehaviours::arrive_radius
+                          : 1.f;
+  return {(to_target / dist) * scale, 0.f};
+};
 
-     ENGINE_TEST_CHECK(a_star::path_find({1, 1}, {0, 0}).empty()); // wall target -> no path
+void ai_move(Entity *e, const sf::Vector2f &velocity, float dt) {
+  if (auto phys = e->get_component<PhysicsComponent>()) {
+    phys->set_velocity(velocity); // physics handles walls & collisions
+    return;
   }
-  //ECM add / get / compatible components, deletion
-  {
-    EntityManager em;
-    auto e = std::make_shared<Entity>();
-    em.list.push_back(e);
-    e->add_tag("enemy");
-    auto c = e->add_component<DerivedCounter>();
-    em.update(0.016f);
-    ENGINE_TEST_CHECK(c->count == 1);
-    ENGINE_TEST_CHECK(e->get_components<CounterComponent>().empty());  //Exact type only
-    ENGINE_TEST_CHECK(e->get_compatible_components<CounterComponent>().size() == 1); 
-    ENGINE_TEST_CHECK(em.find("enemy").size() == 1);
-    e->set_for_delete();
-    em.update(0.016f);
-    ENGINE_TEST_CHECK(em.list.empty());
+  // No physics: "valid_move" check against walls.
+  const sf::Vector2f new_pos = e->get_position() + velocity * dt;
+  if (!ls::is_loaded() || ls::get_tile_at(new_pos) != ls::WALL) {
+    e->set_position(new_pos);
   }
-  //State machine
-  {
-    Entity e;
-    int value = 0;
-    auto sm = e.add_component<StateMachineComponent>();
-    sm->add_state("a", std::make_shared<FlagState>(value, 1));
-    sm->add_state("b", std::make_shared<FlagState>(value, 2));
-    sm->change_state("a");
-    e.update(0.f);
-    ENGINE_TEST_CHECK(value == 1);
-    sm->change_state("b");
-    e.update(0.f);
-    ENGINE_TEST_CHECK(value == 2 && sm->current_state() == "b");
-    sm->change_state("missing"); //Unknown state is ignored
-    ENGINE_TEST_CHECK(sm->current_state() == "b");
-  }
-  
-  //Decision trees
-{
-int chosen = 0;
-auto yes = std::make_shared<ActionNode>([&](Entity *) { chosen = 1; });
-auto no = std::make_shared<ActionNode>([&](Entity *) { chosen = 2; });
-bool flag = true;
-ConditionDecision tree([&](Entity *) { return flag; }, yes, no);
-tree.make_decision(nullptr);
-ENGINE_TEST_CHECK(chosen == 1);
-flag = false;
-tree.make_decision(nullptr);
-ENGINE_TEST_CHECK(chosen == 2);
-//RandomMultiDecision never goes out of range
-RandomMultiDecision r({yes, no});
-for (int i = 0; i < 200; ++i) r.make_decision(nullptr);
 }
 
+SteeringComponent::SteeringComponent(Entity *p, Entity *target, float max_speed,
+                                     float seek_range, float flee_range)
+    : Component(p), _target(target), _max_speed(max_speed),
+      _seek_range(seek_range), _flee_range(flee_range) {}
 
-//Steering//
-{
-auto out = SteeringBehaviours::seek({10.f, 0.f}, {0.f, 0.f});
-ENGINE_TEST_CHECK(out.direction.x > 0.99f && out.direction.y == 0.f);
-out = SteeringBehaviours::flee({10.f, 0.f}, {0.f, 0.f});
-ENGINE_TEST_CHECK(out.direction.x < -0.99f);
-out = SteeringBehaviours::arrive({10.f, 0.f}, {0.f, 0.f});
-ENGINE_TEST_CHECK(out.direction.x > 0.f && out.direction.x < 1.f); // slowing down inside radius
+void SteeringComponent::update(const float &dt) {
+  if (_target == nullptr) return;
+  const float dist =
+      math::distance(_parent->get_position(), _target->get_position());
+  SteeringOutput output = SteeringBehaviours::stationary({}, {});
+  if (dist > _seek_range) { // far away -> seek
+    output = SteeringBehaviours::seek(_target->get_position(),
+                                      _parent->get_position());
+  } else if (dist < _flee_range) { // too close -> flee
+    output = SteeringBehaviours::flee(_target->get_position(),
+                                      _parent->get_position());
+  }
+  ai_move(_parent, output.direction * _max_speed, dt);
 }
 
-std::remove("test_level.txt");
-if (failures == 0) std::cout << "All engine tests passed" << std::endl;
-return failures == 0 ? 0 : 1;
+void SteeringComponent::set_target(Entity *target) { _target = target; }
+
+// ------------------------------------------------------------ Pathfinding ---
+
+PathfindingComponent::PathfindingComponent(Entity *p, float speed)
+    : Component(p), _speed(speed) {}
+
+void PathfindingComponent::update(const float &dt) {
+  if (_index >= _path.size()) {
+    if (!_path.empty()) { // just finished: stop
+      ai_move(_parent, {0.f, 0.f}, dt);
+      _path.clear();
+      _index = 0;
+    }
+    return;
+  }
+
+  // Steer smoothly: seek each tile centre, arrive at the final one.
+  const sf::Vector2f target = ls::get_tile_center(_path[_index]);
+  const bool last = (_index + 1 == _path.size());
+  const SteeringOutput out =
+      last ? SteeringBehaviours::arrive(target, _parent->get_position())
+           : SteeringBehaviours::seek(target, _parent->get_position());
+  ai_move(_parent, out.direction * _speed, dt);
+
+  if (math::distance(_parent->get_position(), target) <
+      ls::get_tile_size() * (last ? 0.08f : 0.3f)) {
+    ++_index;
+  }
+}
+
+void PathfindingComponent::set_path(const std::vector<sf::Vector2i> &path) {
+  _index = 0;
+  _path = path;
+}
+
+bool PathfindingComponent::go_to(const sf::Vector2i &tile) {
+  const sf::Vector2i from = ls::world_to_grid(_parent->get_position());
+  set_path(a_star::path_find(from, tile));
+  return !_path.empty();
+}
+
+bool PathfindingComponent::has_path() const { return _index < _path.size(); }
+
+void PathfindingComponent::clear() {
+  _path.clear();
+  _index = 0;
+}
+
+void PathfindingComponent::set_speed(float speed) { _speed = speed; }
+
+// --------------------------------------------------------- State machine ---
+
+StateMachineComponent::StateMachineComponent(Entity *p)
+    : Component(p), _current_state(nullptr) {}
+
+void StateMachineComponent::update(const float &dt) {
+  if (_current_state != nullptr) {
+    _current_state->execute(_parent, dt);
+  }
+}
+
+void StateMachineComponent::add_state(const std::string &name,
+                                      std::shared_ptr<State> state) {
+  _states[name] = std::move(state);
+}
+
+std::shared_ptr<State>
+StateMachineComponent::get_state(const std::string &name) const {
+  auto found = _states.find(name);
+  return found != _states.end() ? found->second : nullptr;
+}
+
+void StateMachineComponent::remove_state(const std::string &name) {
+  _states.erase(name);
+}
+
+void StateMachineComponent::change_state(const std::string &name) {
+  auto found = _states.find(name);
+  if (found == _states.end()) return;
+  if (_current_state) _current_state->on_exit(_parent);
+  _current_state = found->second;
+  _current_state_name = name;
+  _current_state->on_enter(_parent);
+}
+
+// --------------------------------------------------------- Decision tree ---
+
+DecisionTreeComponent::DecisionTreeComponent(
+    Entity *p, std::shared_ptr<DecisionTreeNode> decision_tree,
+    bool every_frame)
+    : Component(p), _decision_tree(std::move(decision_tree)),
+      _every_frame(every_frame) {}
+
+void DecisionTreeComponent::update(const float &) {
+  if (_every_frame) decide();
+}
+
+void DecisionTreeComponent::decide() {
+  if (_decision_tree) _decision_tree->make_decision(_parent);
 }
