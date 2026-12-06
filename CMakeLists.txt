@@ -57,3 +57,11 @@ if(WIN32)
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${OPENAL_DLL}"
             "$<TARGET_FILE_DIR:a_tale_of_two_brothers>")
 endif()
+
+# Engine unit tests - run with: ctest --test-dir build
+enable_testing()
+if(EXISTS "${PROJECT_SOURCE_DIR}/test/engine_tests.cpp")
+  add_executable(engine_tests test/engine_tests.cpp)
+  target_link_libraries(engine_tests PRIVATE engine)
+  add_test(NAME engine_tests COMMAND engine_tests WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}/test")
+endif()
