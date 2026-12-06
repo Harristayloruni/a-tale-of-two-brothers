@@ -33,7 +33,7 @@ struct Parameters {
   // Files (relative to resources/ - Tip "Runtime Resources")
   static constexpr const char *font = "fonts/RobotoMono-Regular.ttf";
   static constexpr const char *level_folder = "resources/levels/";
-  static constexpr const char *music = "sounds/music.wav";
+  static constexpr const char *music = "sounds/music.ogg";
   static constexpr const char *sfx_hit = "sounds/hit.wav";     // GDD: "oof"
   static constexpr const char *sfx_drink = "sounds/drink.wav"; // GDD: drinking sound
 static constexpr const char *sfx_select = "sounds/select.wav";

@@ -10,3 +10,4 @@ Third-party content included in this game:
   - "Tiny Dungeon" art by Kenney (CC0) - https://kenney.nl/assets/tiny-dungeon
   - Roboto Mono font (Apache License 2.0) - Google Fonts
 See resources/CREDITS.txt for details.
+  - "Spooky Dungeon" music by Memoraphile (CC0) - https://opengameart.org/content/spooky-dungeon
