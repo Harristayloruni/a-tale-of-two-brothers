@@ -1,0 +1,128 @@
+# .github/workflows/release.yml
+# Builds A Tale of Two Brothers on Windows, Linux and macOS, makes each
+# platform's package with CPack (Chapter 10/11), and publishes them as a
+# GitHub Release.
+#
+# Run it by pushing a version tag:   git tag v0.1.0   then   git push origin v0.1.0
+# Or from the Actions tab ("Run workflow") to just build and download the files.
+
+name: Build and release
+
+on:
+  push:
+    tags: ['v*']          # a tag like v0.1.0 builds AND publishes a release
+  workflow_dispatch:      # manual run from the Actions tab: build only
+
+jobs:
+  # ---------------------------------------------------------------- Windows --
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive     # lib/SFML and lib/box2d (Chapter 1)
+
+      # NSIS makes the Windows installer (Chapter 10). Already installed = no-op.
+      - name: Install NSIS
+        shell: pwsh
+        run: choco install nsis -y --no-progress
+
+      # The same MinGW-w64 (UCRT64) compiler the group uses locally.
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+
+      - name: Configure, build and package
+        shell: msys2 {0}
+        run: |
+          export PATH="$PATH:/c/Program Files (x86)/NSIS"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTTB_BUILD_TESTS=OFF
+          cmake --build build --parallel
+          cd build && cpack -C Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: build/*.exe
+
+  # ------------------------------------------------------------------ Linux --
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # Libraries SFML needs on Linux (Chapter 11, Step 1).
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake \
+            libx11-dev libxrandr-dev libxcursor-dev libudev-dev libgl1-mesa-dev \
+            libfreetype-dev libopenal-dev libflac-dev libvorbis-dev
+
+      # Tests are built here too, so every release also runs the engine's
+      # unit tests (Chapter 7). A failing test stops the release.
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTTB_BUILD_TESTS=ON
+          cmake --build build --parallel
+
+      - name: Run unit tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Package
+        run: cd build && cpack -C Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: build/*.tar.gz
+
+  # ------------------------------------------------------------------ macOS --
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure, build and package
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DTTB_BUILD_TESTS=OFF
+          cmake --build build --parallel
+          cd build && cpack -C Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: build/*.tar.gz
+
+  # ---------------------------------------------------------------- Release --
+  release:
+    needs: [windows, linux, macos]           # only if all three built
+    if: startsWith(github.ref, 'refs/tags/') # only for tag pushes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write                        # allowed to create the release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true               # all three platforms in one folder
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: A Tale of Two Brothers ${{ github.ref_name }}
+          files: dist/*
+          generate_release_notes: true
+          body: |
+            **Windows:** download the `.exe` installer and run it.
+            **Linux:** download the `-Linux.tar.gz`, extract it and run `tale_of_two_brothers`.
+            **macOS:** download the `-Darwin.tar.gz`, extract it, then right-click
+            `tale_of_two_brothers` and choose Open (the game isn't signed by Apple).
