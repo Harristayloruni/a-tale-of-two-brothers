@@ -63,6 +63,7 @@ bool GameSystem::_physics_enabled = false;
 bool GameSystem::_quit = false;
 bool GameSystem::_show_debug = false;
 float GameSystem::_fps = 0.f;
+bool GameSystem::_vsync_fallback = false;
 std::string GameSystem::_debug_font_path;
 
 void GameSystem::start(unsigned int logical_width, unsigned int logical_height,
@@ -100,6 +101,7 @@ void GameSystem::start(unsigned int logical_width, unsigned int logical_height,
             _fps = static_cast<float>(fps_frames) / fps_timer;
             fps_timer = 0.f;
             fps_frames = 0;
+            _check_vsync();
         }
 
         // 2. switch scene if one was requested last frame
@@ -336,8 +338,19 @@ void GameSystem::_create_window()
     _window->setVerticalSyncEnabled(vsync);
     _window->setFramerateLimit(vsync ? 0 : 60);
 
+    _vsync_fallback = false;
+
     _update_view();
 }
+
+// VSync isn't working, so fall back to a 60 FPS limit.
+void GameSystem::_check_vsync() {           // ← NEW: paste from here...
+  if (_vsync_fallback || !Settings::get_vsync() || _fps < 300.f) return;
+  _vsync_fallback = true;
+  _window->setVerticalSyncEnabled(false);
+  _window->setFramerateLimit(60);
+  std::cout << "[engine] VSync is not working on this system - limiting to 60 FPS" << std::endl;
+} 
 
 // Draw the game at a fixed size and scale it into the window
 void GameSystem::_update_view()

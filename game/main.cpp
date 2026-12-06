@@ -12,9 +12,11 @@
 #include "settings.hpp"
 #include <exception>
 #include <iostream>
+#include "paths.hpp"
 using param = Parameters;
 int main() {
   try {
+    Paths::use_executable_directory(); // linux fix
     Settings::load();      // user preferences from disk (resolution, keys, volume)
     Input::initialise();   // default + saved key/controller bindings
     Audio::initialise();
