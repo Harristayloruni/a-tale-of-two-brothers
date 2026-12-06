@@ -11,8 +11,9 @@
 
 namespace fs = std::filesystem; // lets us write fs instead of std::filesystem
 
-// this creates the list of settings in memory
-// each one is a name and a value, both as text
+// this creates the list of settings in memory, each one is a name and a value
+// everything is stored as text, because we've got integers and decimals
+// and it's easier to set it all to text so one list holds every setting
 std::map<std::string, std::string> Settings::_values;
 
 // anything in here can only be used inside this file
@@ -97,19 +98,21 @@ void Settings::load()
     std::cout << "Settings loaded from " << get_file_path() << "\n";
 }
 
-// writes the settings in memory back to the file
-// gives back true if it worked, false if it did not
+// writes everything in memory to the settings file in the user's own folder
+// gives back true or false so the game knows if it worked
 bool Settings::save()
 {
     // path = where the file is
     const fs::path path(get_file_path());
     std::error_code ec;
-    // if the folder does not exist yet, make it
+    // the folder is created the first time they've ever played the game
+    // from then on it's only overwritten, it's not creating a new folder every time
     if (path.has_parent_path())
         fs::create_directories(path.parent_path(), ec);
     // open the file so we can write to it
     std::ofstream f(path);
-    // if the file did not open, say so and give back false
+    // error handling, if the file can't be saved it prints the actual path it tried
+    // using a variable rather than a hard-coded file name, and gives back false instead of crashing
     if (!f.good())
     {
         std::cerr << "Could not save settings to " << path.string() << "\n";
@@ -127,8 +130,10 @@ bool Settings::save()
 }
 
 // Getters and setters
-// looks up a setting and gives it back as a whole number
-// key = the name of the setting, fallback = the answer if something goes wrong
+// reads a setting back as a whole number, it's a fail-safe
+// it checks the setting is there and that it's a real number, if not it falls back to a default
+// so a missing or broken settings file never crashes the game
+// key = the name of the setting, fallback = the default if something goes wrong
 int Settings::get_int(const std::string &key, int fallback)
 {
     // look for the name in the list
@@ -177,7 +182,8 @@ std::string Settings::get_string(const std::string &key, const std::string &fall
     return it == _values.end() ? fallback : it->second;
 }
 
-// stores a whole number under a name (turned into text first)
+// stores a whole number under a name, turned into text first
+// this only stores it in memory, it's not saved to the file until save() runs
 void Settings::set_int(const std::string &key, int value)
 {
     _values[key] = std::to_string(value);
@@ -213,7 +219,9 @@ sf::Vector2u Settings::get_resolution()
     return {static_cast<unsigned>(std::max(320, w)), static_cast<unsigned>(std::max(240, h))};
 }
 
-// stores a width and height
+// records the choice the player has made in the menu
+// a window size is two numbers, x is always the width and y is always the height
+// so it splits them and stores each one with set_int
 void Settings::set_resolution(const sf::Vector2u &res)
 {
     set_int("video.width", static_cast<int>(res.x));

@@ -25,28 +25,34 @@ namespace
     constexpr float pov_y_up_sign = -1.f;
 #endif
 
-    // one action's controls: a keyboard key and a controller button
+    // instead of hard coding the keys, every action gets a row with a keyboard key and a controller button
     struct Binding
     {
         sf::Keyboard::Key key;
-        int joy_button; // -1 = no button
+        // -1 = no button, on a controller you move with the joystick or D-pad, not a specific button
+        // we use -1 and not 0 because 0 is a real button, A
+        int joy_button;
     };
 
-    // the default controls, from the GDD controls table, in the same order as the Action list
-    // button numbers follow the usual XInput layout on Windows:
+    // the default controls, classic controls everyone is familiar with
+    // WASD to move, E to interact, Escape for the menu
+    // button numbers follow the usual Xbox layout on Windows, e.g. 2 is X
     // 0=A 1=B 2=X 3=Y 4=LB 5=RB 6=Back 7=Start
+    // const, so it never changes and reset to defaults always works
     const std::array<Binding, action_count> default_bindings = {{
-        {sf::Keyboard::W, -1},      // Up (D-pad and stick are handled separately)
+        {sf::Keyboard::W, -1},      // Up, the joystick and D-pad are handled separately
         {sf::Keyboard::S, -1},      // Down
         {sf::Keyboard::A, -1},      // Left
         {sf::Keyboard::D, -1},      // Right
-        {sf::Keyboard::E, 2},       // Interact - X / Square
-        {sf::Keyboard::Escape, 7},  // Menu - Start / Menu button
-        {sf::Keyboard::Unknown, 5}, // NextItem - RB (and mouse wheel)
-        {sf::Keyboard::Unknown, 4}, // PrevItem - LB (and mouse wheel)
+        {sf::Keyboard::E, 2},       // Interact, X
+        {sf::Keyboard::Escape, 7},  // Menu, Start
+        {sf::Keyboard::Unknown, 5}, // NextItem, RB, Unknown = no key, the mouse wheel is used instead
+        {sf::Keyboard::Unknown, 4}, // PrevItem, LB
     }};
 
-    // bindings = the controls being used right now (starts as the defaults)
+    // the table the game actually uses, it starts as the defaults
+    // then loads any keys the player saved in the settings file
+    // remapping just changes a row in this table
     std::array<Binding, action_count> bindings = default_bindings;
 
     // down = for each action, is it being held right now?

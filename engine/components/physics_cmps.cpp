@@ -207,15 +207,17 @@ const b2ShapeId &PhysicsComponent::get_shape_id() const
 
 // PlayerPhysicsComponent
 
-// makes a body that moves, with a circle shape
-// a circle slides smoothly along walls and does not catch on corners
+// the wizard gets a dynamic body with a circle shape, dynamic means it can move
+// circle shapes allow the wizard to slide smoothly around corners instead of catching on the edges of walls
+// and the bounce is 0, so he doesn't bounce off walls and the rat when he hits them
 PlayerPhysicsComponent::PlayerPhysicsComponent(Entity *p, float radius, float max_speed)
     : PhysicsComponent(p, true), _max_speed(max_speed), _accel_time(0.08f)
 {
     create_circle_shape(radius, 1.f, 0.f, 0.f);
 }
 
-// every frame, read the Input and set the body's speed
+// every frame, the wizard's input sets his velocity and Box2D moves him
+// so the wizard slides along walls instead of stopping dead
 void PlayerPhysicsComponent::update(const float &dt)
 {
     // input = which way the player is pushing, or nothing if control is turned off
@@ -272,7 +274,10 @@ void PlayerPhysicsComponent::set_input_enabled(bool enabled)
 
 // StaticColliderComponent
 
-// makes a body that never moves, with a box shape, values from lab 7
+// walls are static box bodies built from the tile level, static means they never move, values from lab 7
+// following lab 7, neighbouring wall tiles are joined into bigger rectangles first with get_groups,
+// so there are fewer shapes for Box2D to check each frame
+// the walls keep a small bounce of 0.2, reduced from 1.0 in lab 6
 StaticColliderComponent::StaticColliderComponent(Entity *p, const sf::Vector2f &size)
     : PhysicsComponent(p, false)
 {

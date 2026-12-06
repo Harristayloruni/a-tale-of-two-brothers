@@ -2,11 +2,15 @@
 // lab 6 - making the world, turning pixels into metres and back
 // lab 7 - the Physics class in the engine
 //
-// what is different for our top-down game:
-// gravity is 0, lab 7 uses -9.8 for a platformer, a top-down dungeon has no down
-// y is not flipped, lab 6 flips it because Box2D's y goes up and the screen's goes down,
-// that only matters when there is gravity, so we pass y straight through
-// the time step is fixed, so physics behaves the same at 30, 60 or 144 fps
+// the problem: chapter 5 only checked the centre point of the wizard against wall tiles,
+// so he overlapped walls, stopped dead and went straight through other objects like the rat
+// the fix: Box2D, a ready-made physics library, it gives everything an invisible shape
+// that closely matches its size and stops the shapes overlapping
+//
+// I altered what was in the labs to suit our game:
+// gravity is 0, as top-down dungeon games rarely require any gravity (lab 7 uses -9.8 for a platformer)
+// y is not flipped, the lab only did this because of gravity, so we pass y straight through
+// the time step is fixed, so collisions behave the same on a fast or slow computer
 //
 // this file is the list of physics tools, the code behind them is in physics.cpp
 
@@ -62,7 +66,8 @@ public:
 
     // Settings that never change
 
-    // 30 pixels = 1 metre, lab 6
+    // Box2D works in metres rather than pixels, so positions are converted, 30 pixels = 1 metre, lab 6
+    // this keeps the sizes of the wizard and walls in a range Box2D handles well
     static constexpr float physics_scale = 30.0f;
 
     // 1 divided by 30, used to go from pixels to metres
@@ -71,10 +76,10 @@ public:
     // how many smaller steps Box2D splits each step into, lab 7
     static constexpr int sub_step_count = 4;
 
-    // how long one physics step is, a 60th of a second, lab 7
+    // the world always steps at a fixed rate of a 60th of a second, lab 7
     static constexpr float time_step = 1.0f / 60.0f;
 
-    // top-down game, so no gravity
+    // top-down game, so no gravity, there's no down when you're looking from above
     static constexpr float gravity = 0.0f;
 
 private:
