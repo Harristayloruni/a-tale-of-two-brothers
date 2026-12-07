@@ -13,18 +13,24 @@
 // anything in here can only be used inside this file
 namespace
 {
-    // how many sound effects can play at the same time
+    // sound effects use an object pool, like the bullet pool in lab 3
+    // 16 is how many sounds can play at the same moment, not how many sounds the game has
+    // we set it to 16 for big impact moments, like a boss fight, where lots of sounds play at once
+    // if we only had 8, a ninth sound would go back to the first slot and cut off a sound still playing
     constexpr size_t pool_size = 16;
-    // pool = the 16 reusable sounds, empty until initialise() makes them
-    // (made in initialise(), not here, same shutdown-order reason as the window)
+    // pool = the 16 record players, made once at the start in initialise(), not here,
+    // same shutdown-order reason as the window
     std::unique_ptr<std::array<sf::Sound, pool_size>> pool;
-    // next_sound = which of the 16 sounds to use next, lab 3
+    // next_sound = which record player to use next, it just loops round
+    // it doesn't remember what was before, the numbers aren't important, it's just a way to loop it
     unsigned char next_sound = 0;
     // music = the one music player, empty until initialise() makes it
     std::unique_ptr<sf::Music> music;
     // current_music = the name of the track playing right now
     std::string current_music;
-    // the volumes, from 0 to 100
+    // the default volumes, music at 60 and sound effects at 80
+    // because we want effects slightly louder than the background music
+    // floats because that's what SFML already uses, and it lets a slider move smoothly
     float music_volume = 60.f;
     float sfx_volume = 80.f;
 } // namespace
@@ -37,9 +43,10 @@ void Audio::initialise()
     pool = std::make_unique<std::array<sf::Sound, pool_size>>();
     // make the music player
     music = std::make_unique<sf::Music>();
-    // read the saved music volume, or 60 if none is saved, kept between 0 and 100
+    // check if the volume's been changed in Settings, if not keep 60 as the fallback
+    // clamped between 0 and 100, because that's SFML's volume range
     music_volume = std::clamp(Settings::get_float("audio.music", 60.f), 0.f, 100.f);
-    // read the saved sound effect volume, or 80 if none is saved, kept between 0 and 100
+    // same for sound effects, 80 as the fallback
     sfx_volume = std::clamp(Settings::get_float("audio.sfx", 80.f), 0.f, 100.f);
 }
 
@@ -72,9 +79,9 @@ void Audio::play_sound(const std::string &path, float pitch)
     // try to play it
     try
     {
-        // buffer = the sound file loaded into memory (loaded once, then shared)
+        // buffer = the record, the actual track, loaded once by Resources then shared
         auto buffer = Resources::get<sf::SoundBuffer>(path);
-        // s = the next sound in the pool
+        // s = the record player that plays it, the next one in the loop
         sf::Sound &s = (*pool)[next_sound % pool_size];
         // move on to the next one, going back to 0 after 15
         next_sound = static_cast<unsigned char>((next_sound + 1) % pool_size);

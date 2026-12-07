@@ -10,13 +10,13 @@ float Physics::_accumulator = 0.f;
 
 // Setup
 
-// makes the Box2D world
+// makes the Box2D world, called first in main, as bodies can't be made without a world to put them in
 void Physics::initialise()
 {
     // start from Box2D's default world settings
     b2WorldDef world_def = b2DefaultWorldDef();
 
-    // set the gravity, 0 across and 0 down
+    // gravity set to 0, otherwise the wizard would slide to the bottom of the screen
     world_def.gravity = b2Vec2{0.0f, gravity};
 
     // make the world and remember its id
@@ -41,7 +41,10 @@ void Physics::shutdown()
 
 // Every frame
 
-// moves the physics forward
+// moves the physics forward at a fixed 60 steps a second
+// the accumulator is like a savings jar for time, each frame's time goes in
+// and for every full 60th of a second saved up, it does one physics step
+// so the physics moves the same amount on a fast or slow computer
 void Physics::update(const float &dt)
 {
     // if there is no world, do nothing
@@ -65,7 +68,7 @@ void Physics::update(const float &dt)
         ++steps;
     }
 
-    // if we hit the limit of 5, throw the rest of the saved time away
+    // fail-safe, if we hit the limit of 5, throw the rest of the saved time away
     // this stops one long freeze from making the game fall further and further behind
     if (steps == 5)
         _accumulator = 0.f;
