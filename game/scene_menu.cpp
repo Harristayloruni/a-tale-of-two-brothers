@@ -1,6 +1,4 @@
-// scene_menu.cpp - main menu and the win / game-over screen.
-// Lab 5 "PacMan 1" MenuScene: a text drawn through the Renderer and a key to
-// start. Coursework: "Main menu (Ability to quit to menu, and restart game)".
+//Scene menu cpp file for main menu and the win / game-over screen.
 #include "audio.hpp"
 #include "game_parameters.hpp"
 #include "input.hpp"
@@ -8,31 +6,31 @@
 #include "resources.hpp"
 #include "scenes.hpp"
 #include <cmath>
+
 using param = Parameters;
-// Lab 4: static scene pointers must be defined in a .cpp
 std::shared_ptr<MenuScene> Scenes::menu;
 std::shared_ptr<SettingsScene> Scenes::settings;
 std::shared_ptr<DungeonScene> Scenes::dungeon;
 std::shared_ptr<BattleScene> Scenes::battle;
 std::shared_ptr<EndScene> Scenes::end;
-// ============================================================== MenuScene ====
+
+//MenuScene section
 void MenuScene::load() {
 auto font = Resources::get<sf::Font>(param::font);
 _title = sf::Text("A Tale of Two Brothers", *font, 96);
 _title.setFillColor(sf::Color(235, 205, 130));
 centre_origin(_title);
 _title.setPosition(param::game_width / 2.f, 230.f);
-_subtitle = sf::Text("Find your brother. Defeat the Evil Wizard.", *font, 
-34);
+_subtitle = sf::Text("Find your brother. Defeat the Evil Wizard.", *font, 34);
 _subtitle.setFillColor(sf::Color(180, 170, 200));
 centre_origin(_subtitle);
 _subtitle.setPosition(param::game_width / 2.f, 330.f);
 _controls.setFont(*font);
 _controls.setCharacterSize(24);
 _controls.setFillColor(sf::Color(140, 135, 160));
-_menu.set_items({"New Game", "Settings", "Quit"}, {param::game_width / 2.f, 
-600.f});
-// The two brothers either side of the menu (Kenney Tiny Dungeon sprites)
+_menu.set_items({"New Game", "Settings", "Quit"}, {param::game_width / 2.f, 600.f});
+
+//The two brothers either side of the menu
 auto tex = Resources::get<sf::Texture>(param::tileset);
 _good_brother = sf::Sprite(*tex, tile_rect(sprites::wizard));
 _evil_brother = sf::Sprite(*tex, 
@@ -42,8 +40,7 @@ _good_brother.setScale(14.f, 14.f);
 _evil_brother.setScale(-14.f, 14.f); // facing his brother
 _good_brother.setPosition(param::game_width * 0.17f, 620.f);
  _evil_brother.setPosition(param::game_width * 0.83f, 620.f);
-  // A few floating "magic" orbs - just shapes, no art needed (spec: "Do not
-  // depend on artwork").
+  //Floating "magic" orbs
   _decor.clear();
   for (int i = 0; i < 14; ++i) {
     sf::CircleShape c(6.f + static_cast<float>(i % 4) * 3.f);
@@ -101,7 +98,8 @@ void MenuScene::render() {
   _menu.render(Renderer::UI);
   Scene::render();
 }
-// =============================================================== EndScene ====
+
+//EndScene section
 void EndScene::load() {
   auto font = Resources::get<sf::Font>(param::font);
   _title.setFont(*font);
@@ -109,13 +107,13 @@ void EndScene::load() {
   _body.setFont(*font);
   _body.setCharacterSize(34);
   _body.setFillColor(sf::Color(200, 195, 215));
-  _menu.set_items({"Play Again", "Main Menu", "Quit"}, {param::game_width / 
-2.f, 700.f});
+  _menu.set_items({"Play Again", "Main Menu", "Quit"}, {param::game_width / 2.f, 700.f});
   set_result(_won);
 }
 void EndScene::set_result(bool won) {
   _won = won;
-  // GDD "Scoring and winning conditions"
+  
+  //Scoring and winning conditions
    _title.setString(won ? "Victory" : "Game Over");
   _title.setFillColor(won ? sf::Color(240, 210, 120) : sf::Color(220, 70, 
 70));

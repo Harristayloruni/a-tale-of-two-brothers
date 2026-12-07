@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
-//Steering section//
+//Steering section
 struct SteeringOutput {
 sf::Vector2f direction; //Direction of travel (unit vector, or scaled for arrive)
 float rotation;         
@@ -53,7 +53,7 @@ public:
   void update(const float &dt) override;
   void render() override {}
   void set_path(const std::vector<sf::Vector2i> &path);
-  bool go_to(const sf::Vector2i &tile); // runs A* from the current tile
+  bool go_to(const sf::Vector2i &tile); // Runs A* from the current tile
   bool has_path() const;
   void clear();
   void set_speed(float speed);
@@ -63,7 +63,7 @@ public:
   float _speed;
   };
 
-//State machine section//
+//State machine section
 class State {
 public:
 virtual ~State() = default;
@@ -90,7 +90,7 @@ void change_state(const std::string &name);
 const std::string &current_state() const { return _current_state_name; }
 };
 
-//Decision tree//
+//Decision tree
 class DecisionTreeComponent : public Component {
 private:
 std::shared_ptr<DecisionTreeNode> _decision_tree;
