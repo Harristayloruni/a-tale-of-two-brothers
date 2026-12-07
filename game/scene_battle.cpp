@@ -1,14 +1,4 @@
-// scene_battle.cpp - turn-based fights.
-// GDD rules 7-9: turn-based, one action per turn, Attack / Heal (red) /
-// Power (blue) / Extra (green); potions are used up when drunk.
-//
-// Engine features used:
-//  - Lab 9 "State Machines": the battle flow is a StateMachineComponent on a
-//    controller entity with states player_turn -> enemy_turn -> ... ->
-//    victory / defeat. (This is also a ready-made state model for the report.)
-//  - Lab 9 "Decision Trees": bosses choose their move with a decision tree:
-//        low health and heals left?  -> heal
-//        otherwise random of { attack, attack, heavy attack }
+//Battle scenes cpp file turn-based fights.
 #include "ai_cmps.hpp"
 #include "audio.hpp"
 #include "decision_tree.hpp"
@@ -21,6 +11,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <random>
+
 using param = Parameters;
 namespace {
 std::default_random_engine &rng() {
@@ -32,7 +23,8 @@ int roll(int base, int spread) {
   std::uniform_int_distribution<int> d(-spread, spread);
   return std::max(1, base + d(rng()));
 }
-// ------------------------------------------------------- Battle states ----
+
+//Battle states section
 class PlayerTurnState : public State {
 public:
   explicit PlayerTurnState(BattleScene *b) : _b(b) {}
@@ -41,18 +33,19 @@ public:
     _b->log("Your turn - choose an action.");
   }
   void execute(Entity *owner, const float &) override {
-    if (!_b->player_menu()) return; // nothing chosen yet
+    if (!_b->player_menu()) return; //Nothing chosen yet
     auto sm = owner->get_component<StateMachineComponent>();
     if (_b->enemy_dead()) sm->change_state("victory");
     else if (_b->actions_left <= 0) sm->change_state("enemy_turn");
   }
+
 private:
   BattleScene *_b;
 };
 class EnemyTurnState : public State {
 public:
   explicit EnemyTurnState(BattleScene *b) : _b(b) {}
-  void on_enter(Entity *) override { _b->timer = 0.9f; } // short pause so the turn is readable
+  void on_enter(Entity *) override { _b->timer = 0.9f; } //Short pause so the turn is readable
   void execute(Entity *owner, const float &dt) override {
     _b->timer -= dt;
     if (_b->timer > 0.f) return;
@@ -63,7 +56,7 @@ public:
 private:
   BattleScene *_b;
 };
-class EndState : public State { // victory or defeat
+class EndState : public State { //Victory or defeat
 public:
   EndState(BattleScene *b, bool won) : _b(b), _won(won) {}
   void on_enter(Entity *) override { _b->timer = 1.0f; }
@@ -79,8 +72,8 @@ private:
   BattleScene *_b;
   bool _won;
 };
-} // namespace
-// ================================================================ Scene ====
+}
+//Scene section
 void BattleScene::load() {
   auto font = Resources::get<sf::Font>(param::font);
   _floor.setSize({static_cast<float>(param::game_width), 420.f});
@@ -115,8 +108,7 @@ void BattleScene::load() {
   _turn_text.setFont(*font);
   _turn_text.setCharacterSize(40);
   _turn_text.setFillColor(sf::Color(255, 220, 120));
-  _actions.set_items({"Attack", "Heal", "Power", "Extra"},
-                     {400.f, param::game_height - 200.f}, 34, 62.f, 640.f);
+  _actions.set_items({"Attack", "Heal", "Power", "Extra"}, {400.f, param::game_height - 200.f}, 34, 62.f, 640.f);
 }
 void BattleScene::unload() {
   _controller.reset();
@@ -126,7 +118,7 @@ void BattleScene::unload() {
   Scene::unload();
 }
 void BattleScene::begin(const EnemyDef &enemy) {
-  if (!is_loaded()) { // begin() can be called before the first activation
+  if (!is_loaded()) { 
     load();
   }
   _entities.list.clear();
@@ -137,19 +129,17 @@ void BattleScene::begin(const EnemyDef &enemy) {
   _log_lines.clear();
   _shake = 0.f;
     _actions.set_selected(0);
-  // Visuals are entities with ShapeComponents (Lab 5 ECM)
+  //Visuals are entities with ShapeComponents 
   _player_visual = make_entity();
   _player_visual->set_position({430.f, 410.f});
-  auto ps = _player_visual->add_component<SpriteComponent>(param::tileset, 
-tile_rect(sprites::wizard));
+  auto ps = _player_visual->add_component<SpriteComponent>(param::tileset, tile_rect(sprites::wizard));
   ps->set_scale(10.f);
   _enemy_visual = make_entity();
   _enemy_visual->set_position({param::game_width - 430.f, 410.f});
-  auto es = _enemy_visual->add_component<SpriteComponent>(param::tileset, 
-tile_rect(enemy.sprite));
+  auto es = _enemy_visual->add_component<SpriteComponent>(param::tileset, tile_rect(enemy.sprite));
   es->set_scale(enemy.is_boss ? 14.f : 10.f);
-  es->set_flip_x(true); // face the wizard
-  // Lab 9 decision tree for bosses
+  es->set_flip_x(true); //Face the wizard
+  //Decision tree for bosses
   if (enemy.is_boss) {
     auto heal = std::make_shared<ActionNode>([this](Entity *) { 
 _enemy_heal(); });
@@ -167,15 +157,14 @@ _enemy_heals > 0; },
   } else {
     _boss_brain.reset();
   }
-  // Lab 9 state machine for the turn flow
+  //State machine for the turn flow
   _controller = make_entity();
   auto sm = _controller->add_component<StateMachineComponent>();
   sm->add_state("player_turn", std::make_shared<PlayerTurnState>(this));
   sm->add_state("enemy_turn", std::make_shared<EnemyTurnState>(this));
   sm->add_state("victory", std::make_shared<EndState>(this, true));
   sm->add_state("defeat", std::make_shared<EndState>(this, false));
-   log(enemy.is_boss ? enemy.name + " blocks your path!" : "A " + enemy.name + 
-" attacks!");
+   log(enemy.is_boss ? enemy.name + " blocks your path!" : "A " + enemy.name + " attacks!");
   sm->change_state("player_turn");
 }
 void BattleScene::_refresh_menu() {
@@ -225,7 +214,7 @@ std::to_string(param::red_potion_heal) + " HP.");
     }
     Audio::play_sound(param::sfx_drink, 1.3f);
     log("Time slows... you get an extra action this turn!");
-    actions_left += 1; // drinking costs nothing extra: you still have an action, plus one more
+    actions_left += 1; //Drinking costs nothing extra so you still have an action, plus one more
     return true;
   default:
     return false;
@@ -242,14 +231,14 @@ void BattleScene::_attack() {
   _shake = 0.25f;
 }
 void BattleScene::enemy_act() {
-  if (_boss_brain) _boss_brain->make_decision(_enemy_visual.get()); // decision tree
+  if (_boss_brain) _boss_brain->make_decision(_enemy_visual.get()); //Decision tree
   else _enemy_attack(1.f, "bites");
 }
 void BattleScene::_enemy_attack(float multiplier, const std::string &verb) {
   const int dmg = roll(static_cast<int>(static_cast<float>(_def.damage) * 
 multiplier), 2);
   PlayerData::health = std::max(0, PlayerData::health - dmg);
-  Audio::play_sound(param::sfx_hit); // GDD: "oof" when damage is taken
+  Audio::play_sound(param::sfx_hit); //Wounded when damage is taken
   log("The " + _def.name + " " + verb + " - you take " + std::to_string(dmg) 
 + " damage.");
  _shake = -0.25f;
@@ -273,7 +262,7 @@ bool BattleScene::enemy_dead() const { return _enemy_hp <= 0; }
 bool BattleScene::player_dead() const { return PlayerData::health <= 0; }
 void BattleScene::finish_victory() {
   Scenes::dungeon->on_battle_won();
-  if (_def.kind == EnemyKind::EvilWizard) { // GDD win condition
+  if (_def.kind == EnemyKind::EvilWizard) { //Win condition
     Scenes::end->set_result(true);
     Scenes::dungeon->new_game();
     GameSystem::set_active_scene(Scenes::end);
@@ -281,21 +270,18 @@ void BattleScene::finish_victory() {
     GameSystem::set_active_scene(Scenes::dungeon);
   }
 }
-void BattleScene::finish_defeat() { // GDD lose condition: health reaches 0
+void BattleScene::finish_defeat() { //Lose condition
   Scenes::end->set_result(false);
   Scenes::dungeon->new_game();
   GameSystem::set_active_scene(Scenes::end);
 }
 void BattleScene::update(const float &dt) {
-  // Debug keys for play-testing (only when the TTB_DEBUG environment variable
-   // is set): F5 = wizard on 1 HP, F6 = enemy on 1 HP.
   static const bool debug_keys = std::getenv("TTB_DEBUG") != nullptr;
   if (debug_keys && sf::Keyboard::isKeyPressed(sf::Keyboard::F5)) 
 PlayerData::health = 1;
-  if (debug_keys && sf::Keyboard::isKeyPressed(sf::Keyboard::F6)) _enemy_hp = 
-1;
-  Scene::update(dt); // runs the state machine
-  // Health bars + names
+  if (debug_keys && sf::Keyboard::isKeyPressed(sf::Keyboard::F6)) _enemy_hp = 1;
+  Scene::update(dt); //Runs the state machine
+  //Health bars + names
   _player_hp_fill.setSize({_player_hp_back.getSize().x * std::clamp(
       static_cast<float>(PlayerData::health) / static_cast<float>
 (PlayerData::max_health), 0.f, 1.f),
@@ -318,7 +304,7 @@ std::string(actions_left > 1 ? "  (2 actions)" : ""));
   else if (state == "defeat") _turn_text.setString("DEFEATED...  press any key");
   centre_origin(_turn_text);
   _turn_text.setPosition(param::game_width / 2.f, 60.f);
-  // Hit shake: positive = enemy was hit, negative = player was hit
+  //Hit shake, if positive then enemy was hit, negative the player was hit
   if (_shake != 0.f) {
     const float s = std::abs(_shake);
     const float off = std::sin(s * 80.f) * 12.f * (s / 0.25f);
