@@ -1,6 +1,6 @@
 # .github/workflows/release.yml
 # Builds A Tale of Two Brothers on Windows, Linux and macOS, makes each
-# platform's package with CPack (Chapter 10/11), and publishes them as a
+# platform's package with CPack, and publishes them as a
 # GitHub Release.
 #
 # Run it by pushing a version tag:   git tag v0.1.0   then   git push origin v0.1.0
