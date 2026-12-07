@@ -1,4 +1,4 @@
-//Decision cpp file
+//Decision tree cpp file
 #include "decision_tree.hpp"
 #include <random>
 
@@ -8,7 +8,7 @@ static std::random_device rd;
 static std::default_random_engine e(rd());
 return e;
 }
-} //Namespace
+} 
 
 std::shared_ptr<DecisionTreeNode> RandomDecision::get_branch(Entity *) {
 std::uniform_int_distribution<int> dist(0, 1);

@@ -1,4 +1,4 @@
-// ai_cmps.cpp - see ai_cmps.hpp (Labs 8 and 9)
+//ai cpp cmps file 
 #include "ai_cmps.hpp"
 #include "astar.hpp"
 #include "level_system.hpp"
@@ -7,9 +7,9 @@
 
 using ls = LevelSystem;
 
-// ------------------------------------------------------------- Steering ---
 
-// Lab 9 version (lambdas stored in std::function).
+
+//Steering section
 SteeringFunction SteeringBehaviours::seek =
     [](const sf::Vector2f &target, const sf::Vector2f &self) -> SteeringOutput {
   return {math::normalize(target - self), 0.f};
@@ -30,7 +30,7 @@ SteeringFunction SteeringBehaviours::arrive =
   const sf::Vector2f to_target = target - self;
   const float dist = math::length(to_target);
   if (dist < 2.f) return {{0.f, 0.f}, 0.f};
-  // Full speed outside the radius, slowing linearly inside it.
+  //Full speed outside the radius, slowing inside it
   const float scale = dist < SteeringBehaviours::arrive_radius
                           ? dist / SteeringBehaviours::arrive_radius
                           : 1.f;
@@ -39,10 +39,10 @@ SteeringFunction SteeringBehaviours::arrive =
 
 void ai_move(Entity *e, const sf::Vector2f &velocity, float dt) {
   if (auto phys = e->get_component<PhysicsComponent>()) {
-    phys->set_velocity(velocity); // physics handles walls & collisions
+    phys->set_velocity(velocity);
     return;
   }
-  // No physics: "valid_move" check against walls.
+  //"valid_move" check against walls
   const sf::Vector2f new_pos = e->get_position() + velocity * dt;
   if (!ls::is_loaded() || ls::get_tile_at(new_pos) != ls::WALL) {
     e->set_position(new_pos);
@@ -59,10 +59,10 @@ void SteeringComponent::update(const float &dt) {
   const float dist =
       math::distance(_parent->get_position(), _target->get_position());
   SteeringOutput output = SteeringBehaviours::stationary({}, {});
-  if (dist > _seek_range) { // far away -> seek
+  if (dist > _seek_range) { //If far away then seek
     output = SteeringBehaviours::seek(_target->get_position(),
                                       _parent->get_position());
-  } else if (dist < _flee_range) { // too close -> flee
+  } else if (dist < _flee_range) { //If too close then flee
     output = SteeringBehaviours::flee(_target->get_position(),
                                       _parent->get_position());
   }
@@ -71,14 +71,14 @@ void SteeringComponent::update(const float &dt) {
 
 void SteeringComponent::set_target(Entity *target) { _target = target; }
 
-// ------------------------------------------------------------ Pathfinding ---
+//Pathfinding section 
 
 PathfindingComponent::PathfindingComponent(Entity *p, float speed)
     : Component(p), _speed(speed) {}
 
 void PathfindingComponent::update(const float &dt) {
   if (_index >= _path.size()) {
-    if (!_path.empty()) { // just finished: stop
+    if (!_path.empty()) { //When just finished, stop
       ai_move(_parent, {0.f, 0.f}, dt);
       _path.clear();
       _index = 0;
@@ -86,7 +86,7 @@ void PathfindingComponent::update(const float &dt) {
     return;
   }
 
-  // Steer smoothly: seek each tile centre, arrive at the final one.
+  //For steering smoothly it seeks each tile centre and arrives at the final one
   const sf::Vector2f target = ls::get_tile_center(_path[_index]);
   const bool last = (_index + 1 == _path.size());
   const SteeringOutput out =
@@ -120,7 +120,7 @@ void PathfindingComponent::clear() {
 
 void PathfindingComponent::set_speed(float speed) { _speed = speed; }
 
-// --------------------------------------------------------- State machine ---
+//State machine section 
 
 StateMachineComponent::StateMachineComponent(Entity *p)
     : Component(p), _current_state(nullptr) {}
@@ -155,7 +155,7 @@ void StateMachineComponent::change_state(const std::string &name) {
   _current_state->on_enter(_parent);
 }
 
-// --------------------------------------------------------- Decision tree ---
+//Decision tree section
 
 DecisionTreeComponent::DecisionTreeComponent(
     Entity *p, std::shared_ptr<DecisionTreeNode> decision_tree,
