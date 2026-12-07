@@ -1,15 +1,7 @@
-# =============================================================================
 #  A Tale of Two Brothers - Group O
-#  Build script. Structure follows the SET09121 labs:
-#    - Lab 1  "Build Setup"        : SFML as a git submodule, add_subdirectory
-#    - Lab 4  "Tile Engine 2"      : tile_level library (add_library STATIC)
-#    - Lab 5  "PacMan 1"           : engine library
-#    - Lab 6  "Physics"            : Box2D as a git submodule
-#    - Tip    "Runtime Resources"  : copy resources next to the .exe
-#    - Tip    "CMake Tips"         : one place to link dependencies
-#    - Lab 10 "Deploying"          : CPack / NSIS single-file installer
-# =============================================================================
-# Box2D v3.1.1 needs CMake 3.22 or newer.
+#  Build script. Structure follows the SET09121 labs
+
+# Box2D 
 cmake_minimum_required(VERSION 3.22)
 project(tale_of_two_brothers VERSION 0.2.0 LANGUAGES C CXX)
 
@@ -23,16 +15,14 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${OUTPUT_DIRECTORY})
 
 #### Add External Dependencies ####
 # Build SFML statically so the game .exe does not need SFML DLLs.
-# This makes the installer requirement ("must install any and all
-# dependencies")
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(SFML_BUILD_NETWORK OFF CACHE BOOL "" FORCE)
 set(SFML_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-add_subdirectory("lib/SFML")            # SFML 2.6.2
+add_subdirectory("lib/SFML")            
 
 set(BOX2D_SAMPLES OFF CACHE BOOL "" FORCE)
 set(BOX2D_UNIT_TESTS OFF CACHE BOOL "" FORCE)
-add_subdirectory("lib/box2d")           # Box2D v3.1.1
+add_subdirectory("lib/box2d")         
 
 # MinGW: link the C++ runtime statically so no libstdc++/libgcc DLLs are needed.
 if(MINGW)
@@ -97,13 +87,6 @@ if(TTB_BUILD_TESTS)
 endif()
 
 #### Installer (Lab 10 - Deploying & Installers, CPack + NSIS) ####
-# Run:  cmake --build build --config Release  then  cpack -C Release
-# from the build folder. NSIS must be installed (https://nsis.sourceforge.io).
-# Everything the player needs is in the "game" component. SFML and Box2D come
-# in through add_subdirectory, so their own install() rules (headers, .a
-# libraries, CMake files, docs) would be packaged too.
-# CPACK_INSTALL_CMAKE_PROJECTS = build folder; project; component; folder in
-# the package - i.e. "package only the game component".
 install(TARGETS tale_of_two_brothers RUNTIME DESTINATION . COMPONENT game)
 install(DIRECTORY resources DESTINATION . COMPONENT game)
 if(WIN32)
