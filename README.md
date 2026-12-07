@@ -1,7 +1,6 @@
 # A Tale of Two Brothers
 
-A 2D top-down dungeon crawler made in C++ and SFML for our SET09121 Games Engineering
-coursework (Group O).
+A 2D top-down dungeon crawler made in C++ and SFML for our SET09121 Games Engineering coursework (Group O).
 
 You play as a wizard fighting through a dungeon to defeat the Evil Wizard. Explore rooms, fight enemies and collect items, but you can only carry a few at a time.
 
@@ -40,6 +39,6 @@ build\bin\tale_of_two_brothers.exe
 ## Credits
 
 Made by Ashlynn Copenhaver, Erin Lennox and Harris Taylor. 
-The engine is based on the SET09121 lab code. 
+The engine is based on the SET09121 lab code from Edinburgh Napier University. 
 Art and sounds by Kenney, music by Memoraphile (all CC0). 
 Full credits are in [resources/CREDITS.txt](resources/CREDITS.txt).
