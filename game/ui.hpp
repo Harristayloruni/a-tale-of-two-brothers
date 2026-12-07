@@ -1,18 +1,24 @@
-//UI hpp file
+// ui.hpp
+// Small reusable UI pieces for our scenes (GDD "User Interface Assets":
+// health bar, inventory, dialogue window, menu, instruction windows).
+// Everything is queued through the engine Renderer on the UI/OVERLAY layers.
+// Not from a specific lab - built on Lab 2 text drawing and Lab 5 Renderer.
 #pragma once
 #include <SFML/Graphics.hpp>
 #include <memory>
 #include <string>
 #include <vector>
-//Centre a text's origin, used everywhere for titles/menus etc
+// Centre a text's origin (used everywhere for titles/menus).
 void centre_origin(sf::Text &text);
-//vertical list of options navigated with Up/Down or the mouse.
+// A vertical list of options navigated with Up/Down + Interact, or the mouse.
 class MenuList {
 public:
   void set_items(const std::vector<std::string> &items, const sf::Vector2f 
-&centre,unsigned int char_size = 44, float spacing = 64.f, float box_width = 900.f);
+&centre,
+                 unsigned int char_size = 44, float spacing = 64.f, float 
+box_width = 900.f);
   void set_item_text(size_t index, const std::string &text);
-  int update();          //Returns the index chosen this frame, or -1
+  int update();          // returns the index chosen this frame, or -1
   void render(int layer);
   int get_selected() const;
   void set_selected(int index);
@@ -24,7 +30,7 @@ private:
   std::shared_ptr<sf::Font> _font;
   void _refresh_colours();
 };
-//Dialogue window, shows one line at a time, use mouse to go through dialog 
+// Dialogue window: shows one line at a time, Interact advances.
 class DialogueBox {
 public:
   void init();
@@ -41,7 +47,8 @@ private:
   bool _open = false;
 float _ignore_frames = 0;
 };
-
+// The always-visible HUD (GDD: "The player's health and potion count should
+// always be shown on the Screen") + the 6-slot hot bar.
 class Hud {
 public:
 void init();

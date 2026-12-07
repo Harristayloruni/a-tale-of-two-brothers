@@ -68,7 +68,7 @@ unsigned int Node::estimate(const sf::Vector2i &dest) const {
   return static_cast<unsigned int>(std::abs(d.x) + std::abs(d.y));
 }
 void Node::update_priority(const sf::Vector2i &dest) {
-  _priority = _level + static_cast<int>(estimate(dest)) * 10; 
+  _priority = _level + static_cast<int>(estimate(dest)) * 10; //Formula from lab 8
 }
 void Node::next_level() { _level += 10; }
 
