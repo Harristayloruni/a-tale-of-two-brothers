@@ -1,8 +1,4 @@
-// scene_settings.cpp - options menu.
-// Coursework "Usability options": remappable controls, controller support,
-// graphics options (resolution & window mode); "User preference saving/
-// loading from disk". GDD: "All keys will have the remappable options in the
-// settings menu" and "Bindings must be saved".
+//Scene settings cpp file, options menu
 #include "audio.hpp"
 #include "game_parameters.hpp"
 #include "input.hpp"
@@ -13,14 +9,15 @@
 #include <algorithm>
 using param = Parameters;
 namespace {
-// Row layout of the menu
+
+ //Row layout of the menu
 enum Row {
 RES = 0, MODE, VSYNC, MUSIC, SFX,
-BIND_FIRST, // one row per action follows
+BIND_FIRST, 
 BIND_LAST = BIND_FIRST + static_cast<int>(Action::Count) - 1,
 RESET, APPLY_BACK
 };
-} // namespace
+} 
 void SettingsScene::load() {
   auto font = Resources::get<sf::Font>(param::font);
   _title = sf::Text("Settings", *font, 64);
@@ -33,18 +30,19 @@ void SettingsScene::load() {
   std::vector<std::string> rows(APPLY_BACK + 1, "");
   _menu.set_items(rows, {param::game_width / 2.f, 560.f}, 30, 52.f);
 }
+
 void SettingsScene::on_enter() {
   _resolutions = Settings::get_supported_resolutions();
   const auto res = Settings::get_resolution();
   auto it = std::find(_resolutions.begin(), _resolutions.end(), res);
-  _res_index = it == _resolutions.end() ? 0 : static_cast<size_t>(it - 
-_resolutions.begin());
+  _res_index = it == _resolutions.end() ? 0 : static_cast<size_t>(it - _resolutions.begin());
   _mode = Settings::get_window_mode();
   _vsync = Settings::get_vsync();
   _video_dirty = false;
   _menu.set_selected(0);
   _refresh_text();
 }
+
 void SettingsScene::set_return_scene(const std::shared_ptr<Scene> &scene) { 
 _return_scene = scene; }
 void SettingsScene::_refresh_text() {
@@ -108,7 +106,7 @@ static_cast<float>(direction));
   }
 }
 void SettingsScene::update(const float &dt) {
-  if (Input::is_rebinding()) { // waiting for the new key/button
+  if (Input::is_rebinding()) { //Waiting for the new key/button
     _refresh_text();
     Scene::update(dt);
     return;
@@ -133,7 +131,7 @@ Input::using_controller();
       GameSystem::apply_video_settings();
     }
     Input::save_to_settings();
-    Settings::save(); // write to disk
+    Settings::save(); //Saving settings
     GameSystem::set_active_scene(_return_scene ? _return_scene : 
 std::static_pointer_cast<Scene>(Scenes::menu));
   }

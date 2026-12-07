@@ -1,4 +1,4 @@
-// engine_tests.cpp - small self-checking tests for the engine (no window needed)
+//Engine tests cpp file, self-checking tests for the engine
 #include "ai_cmps.hpp"
 #include "astar.hpp"
 #include "decision_tree.hpp"
@@ -15,8 +15,7 @@ using ls = LevelSystem;
 
 static int failures = 0;
 
-// NOTE: every backslash below must be the LAST character on its line
-// (no trailing spaces), otherwise the macro ends early.
+//Reminder to self to line up properly in final version otherwise the macro ends early 
 #define CHECK(cond)                                                          \
   do {                                                                       \
     if (!(cond)) {                                                           \
@@ -49,10 +48,10 @@ private:
 };
 
 int main() {
-  // LevelSystem: parsing with Windows line endings and no final newline
+  //Level files saved with Windows line endings (\r\n) and no final newline still load correctly
   {
     std::ofstream f("test_level.txt", std::ios::binary);
-    f << "wwwww\r\nws  w\r\nw w e\r\nwwwww"; // CRLF + missing final newline
+    f << "wwwww\r\nws  w\r\nw w e\r\nwwwww"; //CRLF and missing final newline
   }
   ls::load_level("test_level.txt", 10.f);
   CHECK(ls::get_width() == 5);
@@ -63,7 +62,7 @@ int main() {
   CHECK(ls::get_tile_at({-5.f, 0.f}) == ls::WALL);
   CHECK(ls::find_tiles(ls::WALL).size() == 14);
 
-  // every wall tile covered once
+  //Every wall tile covered once
   {
     auto groups = ls::get_groups(ls::WALL);
     int covered = 0;
@@ -73,7 +72,7 @@ int main() {
     CHECK(groups.size() < 14);
   }
 
-  // A* path from start to a nearby tile
+  //A* path from start to a nearby tile
   {
     auto path = a_star::path_find({1, 1}, {3, 2});
     CHECK(!path.empty());
@@ -84,10 +83,10 @@ int main() {
     for (auto &p : path)
       CHECK(ls::is_walkable(p));
 
-    CHECK(a_star::path_find({1, 1}, {0, 0}).empty()); // wall target -> no path
+    CHECK(a_star::path_find({1, 1}, {0, 0}).empty()); //Wall target means no path
   }
 
-  // ECM add / get / compatible components, deletion
+  //ECM add / get / compatible components, deletion
   {
     EntityManager em;
     auto e = std::make_shared<Entity>();
@@ -104,7 +103,7 @@ int main() {
     CHECK(em.list.empty());
   }
 
-  // State machine
+  //State machine sectioon 
   {
     Entity e;
     int value = 0;
@@ -121,7 +120,7 @@ int main() {
     CHECK(sm->current_state() == "b");
   }
 
-  // Decision trees
+  //Decision trees section 
   {
     int chosen = 0;
     auto yes = std::make_shared<ActionNode>([&](Entity *) { chosen = 1; });
@@ -134,20 +133,20 @@ int main() {
     tree.make_decision(nullptr);
     CHECK(chosen == 2);
 
-    // RandomMultiDecision never goes out of range
+    //RandomMultiDecision never goes out of range
     RandomMultiDecision r({yes, no});
     for (int i = 0; i < 200; ++i)
       r.make_decision(nullptr);
   }
 
-  // Steering
+  //Steering section 
   {
     auto out = SteeringBehaviours::seek({10.f, 0.f}, {0.f, 0.f});
     CHECK(out.direction.x > 0.99f && out.direction.y == 0.f);
     out = SteeringBehaviours::flee({10.f, 0.f}, {0.f, 0.f});
     CHECK(out.direction.x < -0.99f);
     out = SteeringBehaviours::arrive({10.f, 0.f}, {0.f, 0.f});
-    CHECK(out.direction.x > 0.f && out.direction.x < 1.f); // slowing inside radius
+    CHECK(out.direction.x > 0.f && out.direction.x < 1.f); //Slowing inside radius
   }
 
   std::remove("test_level.txt");

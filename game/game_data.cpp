@@ -1,9 +1,10 @@
-// game_data.cpp - see game_data.hpp
+//Game data cpp file
 #include "game_data.hpp"
 #include "game_parameters.hpp"
 #include <algorithm>
 using param = Parameters;
-// ------------------------------------------------------------------ Items ----
+
+//Items section
 sf::IntRect tile_rect(int index) {
 const int t = param::tileset_tile;
 return {(index % param::tileset_columns) * t, (index / 
@@ -15,10 +16,10 @@ Item items::knight_sword() { return {ItemType::Weapon, "Knight's Sword", 22, sf:
 Item items::red_potion() { return {ItemType::RedPotion, "Red Potion (Heal)", 0, sf::Color(220, 40, 50), 115}; }
 Item items::blue_potion() { return {ItemType::BluePotion, "Blue Potion (Power)", 0, sf::Color(50, 110, 240), 116}; }
 Item items::green_potion() { return {ItemType::GreenPotion, "Green Potion (Extra)", 0, sf::Color(60, 200, 90), 114}; }
-// ---------------------------------------------------------------- Enemies ----
+
+//Enemies section
 const EnemyDef &enemy_def(EnemyKind kind) {
-// Starter balance values - tune them from playtesting.
-// name, hp, dmg, speed, detect, radius, colour, boss, heals, sprite
+//Name, hp, dmg, speed, detect, radius, colour, boss, heals, sprite
 static const EnemyDef rat{EnemyKind::Rat, "Rat", 24, 5, 140.f, 260.f, 22.f, 
 sf::Color(140, 120, 110), false, 0, 123};
 static const EnemyDef bat{EnemyKind::Bat, "Bat", 18, 7, 200.f, 320.f, 22.f, 
@@ -29,7 +30,8 @@ static const EnemyDef cyclops{EnemyKind::Cyclops, "Cyclops", 80, 10, 110.f,
 300.f, 30.f, sf::Color(90, 160, 80), true, 1, 109};
 static const EnemyDef wizard{EnemyKind::EvilWizard, "The Evil Wizard", 130, 
 13, 130.f, 420.f, 30.f, sf::Color(170, 30, 60), true, 2, 111};
-  switch (kind) {
+  
+switch (kind) {
   case EnemyKind::Rat: return rat;
   case EnemyKind::Bat: return bat;
   case EnemyKind::Ghost: return ghost;
@@ -37,11 +39,9 @@ static const EnemyDef wizard{EnemyKind::EvilWizard, "The Evil Wizard", 130,
   default: return wizard;
   }
 }
-// ----------------------------------------------------------- Rooms/levels ----
+//Rooms/levels section
 const std::vector<LevelDef> &levels() {
-  // GDD plans 5 levels, each ending in a boss, then the final boss. This
-  // starter has level 1 (two rooms + Cyclops) and the final level. Add more
-  // LevelDefs/rooms here - no other code needs to change.
+
   static const std::vector<LevelDef> data = {
       {"Level 1 - The Upper Dungeon",
        {
@@ -59,8 +59,7 @@ const std::vector<LevelDef> &levels() {
             "Cyclops Den",
             {EnemyKind::Bat, EnemyKind::Rat},
             EnemyKind::Cyclops,
-            {items::blue_potion(), items::green_potion(), 
-items::red_potion()},
+            {items::blue_potion(), items::green_potion(), items::red_potion()},
             {}},
        }},
       {"Final Level - The Brother's Sanctum",
@@ -75,7 +74,7 @@ items::red_potion()},
   };
   return data;
 }
-// ------------------------------------------------- Player state for a run ----
+//Player state for a run section
 int PlayerData::health = param::player_max_health;
 int PlayerData::max_health = param::player_max_health;
 std::array<std::optional<Item>, 6> PlayerData::bag;
@@ -110,10 +109,10 @@ bool PlayerData::add_item(const Item &item) {
       return true;
     }
   }
-  return false; // GDD rule 6: bag full -> the player must leave something behind
+  return false; //Also for future use, if bag full than the player must leave something behind
 }
 bool PlayerData::consume(ItemType type) {
-  // Prefer the selected slot, otherwise the first matching item.
+  //Prefer the selected slot, otherwise the first matching item
   if (bag[static_cast<size_t>(selected)] && bag[static_cast<size_t>
 (selected)]->type == type) {
     bag[static_cast<size_t>(selected)].reset();
