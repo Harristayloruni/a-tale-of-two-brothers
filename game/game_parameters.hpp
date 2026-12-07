@@ -35,7 +35,7 @@ struct Parameters {
   //Files
   static constexpr const char *font = "fonts/RobotoMono-Regular.ttf";
   static constexpr const char *level_folder = "resources/levels/";
-  static constexpr const char *music = "sounds/music.wav";
+  static constexpr const char *music = "sounds/music.ogg";
   static constexpr const char *sfx_hit = "sounds/hit.wav";    
   static constexpr const char *sfx_drink = "sounds/drink.wav"; 
 static constexpr const char *sfx_select = "sounds/select.wav";
