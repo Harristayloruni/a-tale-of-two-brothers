@@ -3,7 +3,7 @@
 
 # Box2D 
 cmake_minimum_required(VERSION 3.22)
-project(tale_of_two_brothers VERSION 0.2.0 LANGUAGES C CXX)
+project(tale_of_two_brothers VERSION 0.2.1 LANGUAGES C CXX)
 
 # Require modern C++ (Lab 1 uses 14; we use 17 for std::filesystem / std::optional)
 set(CMAKE_CXX_STANDARD 17)
