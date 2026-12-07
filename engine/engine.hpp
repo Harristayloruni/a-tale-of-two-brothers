@@ -86,6 +86,8 @@ private:
 
     // the frames per second, worked out twice a second
     static float _fps;
+    static void _check_vsync();
+    static bool _vsync_fallback;  // VSync didn't work, using a 60 FPS limit
 
     // the font file for the F3 overlay
     static std::string _debug_font_path;

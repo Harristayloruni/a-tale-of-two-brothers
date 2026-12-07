@@ -1,0 +1,14 @@
+A Tale of Two Brothers
+Copyright (c) 2026 Group O (Ashlynn Copenhaver, Erin Lennox, Harris Taylor).
+All rights reserved. Made for the SET09121 Games Engineering coursework,
+Edinburgh Napier University.
+
+Third-party content included in this game:
+    - SFML 2.6.2 (zlib/png licence) - https://www.sfml-dev.org
+    - Box2D v3.1.1 (MIT licence) - https://box2d.org
+    - OpenAL Soft (LGPL, Windows DLL shipped with SFML)
+    - "Tiny Dungeon" art by Kenney (CC0) - https://www.kenney.nl
+    - "Impact Sounds" and "Interface Sounds" by Kenney (CC0) - https://www.kenney.nl
+    - "Spooky Dungeon" music by Memoraphile (CC0) - https://opengameart.org/content/spooky-dungeon
+    - Roboto Mono font (Apache License 2.0) - Google Fonts
+See resources/CREDITS.txt for details.

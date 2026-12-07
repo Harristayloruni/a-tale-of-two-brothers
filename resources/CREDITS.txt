@@ -1,0 +1,27 @@
+Credits / resources used
+
+Art
+    Tiny Dungeon (1.0) by Kenney - www.kenney.nl
+    Licence: Creative Commons Zero (CC0). File: img/tilemap_packed.png
+    (from the pack's Tilemap folder), licence in img/KENNEY_LICENSE.txt
+
+Font
+    Roboto Mono Regular - Google Fonts, Apache License 2.0
+    File: fonts/RobotoMono-Regular.ttf
+
+Sound
+    sounds/hit.wav    - "impactPunch_medium_000" from Impact Sounds (1.0) by Kenney
+    sounds/drink.wav  - "impactGlass_light_000" from Impact Sounds (1.0) by Kenney
+    sounds/select.wav - "select_001" from Interface Sounds (1.0) by Kenney
+    www.kenney.nl - Licence: Creative Commons Zero (CC0). Converted from OGG to
+    WAV; licences in sounds/KENNEY_IMPACT_SOUNDS_LICENSE.txt and
+    sounds/KENNEY_INTERFACE_SOUNDS_LICENSE.txt
+
+Music
+    sounds/music.ogg  - "Spooky Dungeon" by Memoraphile @ You're Perfect Studio
+    https://opengameart.org/content/spooky-dungeon - Licence: CC0
+
+Code
+    Engine structure follows the SET09121 Games Engineering practicals:
+    https://edinburgh-napier.github.io/set09121/
+    Libraries: SFML 2.6.2, Box2D v3.1.1

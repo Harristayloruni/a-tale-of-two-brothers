@@ -62,10 +62,14 @@ public:
     // Asking questions
     // this is what the game code uses
 
-    // is this action being held right now? (walking)
+    // the game runs way faster than we can press keys, around 60 frames a second
+    // is_down is true every frame the key is held, so it's used for walking
+    // otherwise you would have to keep tapping to move
     static bool is_down(Action a);
 
-    // did this action get pressed this frame? (menus, interact)
+    // was_pressed just counts the press, it doesn't matter how long it's held
+    // so it's used for menus and interact, if the menu used is_down
+    // holding a key would fly straight through the menu
     static bool was_pressed(Action a);
 
     // which direction is the player pushing? keys, D-pad or stick

@@ -65,7 +65,7 @@ items::red_potion()},
        }},
       {"Final Level - The Brother's Sanctum",
        {
-           {"final_room.txt",
+           {"level3_room3.txt",
             "The Sanctum",
             {EnemyKind::Ghost},
              EnemyKind::EvilWizard,

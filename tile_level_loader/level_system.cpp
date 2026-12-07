@@ -125,7 +125,8 @@ void LevelSystem::set_tile_rects(Tile t, const std::vector<sf::IntRect> &rects)
 
 // Loading and drawing
 
-// reads a room from a text file
+// reads a room from a text file, each letter in the file is one tile
+// anyone can design a room in a text editor, without touching code
 void LevelSystem::load_level(const std::string &path, float tile_size)
 {
     _tile_size = tile_size;
@@ -148,18 +149,21 @@ void LevelSystem::load_level(const std::string &path, float tile_size)
     // temp_tiles = the tiles we have read so far
     std::vector<Tile> temp_tiles;
 
-    // go through the text one character at a time
+    // the loop goes through the file one character at a time, left to right then down
+    // c is the current character
     for (size_t i = 0; i < buffer.size(); ++i)
     {
         const char c = buffer[i];
 
-        // skip the extra line ending character Windows adds (git can convert files to it)
+        // Windows adds a hidden extra character at the end of each line, Mac doesn't
+        // if c is that hidden Windows character, skip it, so the same level file works on both
         if (c == '\r')
         {
             continue;
         }
 
-        // if this is the end of a line
+        // if c is a new line, that's the end of a row, both Windows and Mac agree on this
+        // so it checks the row's the right length and starts the next one
         if (c == '\n')
         {
             // if the line was blank, ignore it
@@ -172,7 +176,8 @@ void LevelSystem::load_level(const std::string &path, float tile_size)
                 w = x;
             }
 
-            // otherwise, if this row is a different length, stop with an error naming the row
+            // every row has to be the same length as the first, because the room's stored as a grid
+            // if a row's the wrong length, throw an error naming the row, so a broken level is caught straight away
             else if (x != w)
             {
                 throw std::runtime_error("Level row " + std::to_string(h) + " has the wrong width in " + path);
@@ -184,7 +189,9 @@ void LevelSystem::load_level(const std::string &path, float tile_size)
             continue;
         }
 
-        // turn the character into a tile type, starting with floor
+        // anything else is a tile, the switch is the rule for which letter means which tile
+        // if the file says w, it's a WALL, if it says s, it's the START and so on
+        // a tile type is just a label, other systems decide what it does, physics makes walls solid
         Tile t = EMPTY;
         switch (c)
         {
@@ -234,19 +241,22 @@ void LevelSystem::load_level(const std::string &path, float tile_size)
         h++;
     }
 
-    // if nothing was read, or the number of tiles is not width times height, stop with an error
+    // last fail-safe, checks the file wasn't empty and the tiles make a full rectangle
+    // e.g. 30 by 15 = 450 tiles, if not stop with an error
     if (w == 0 || static_cast<int>(temp_tiles.size()) != w * h)
     {
         throw std::runtime_error("Can't parse level file " + path);
     }
 
-    // make the real list of tiles the right size and copy the tiles into it
+    // once the checks pass, make the real list the right size and copy the tiles in
+    // the room is stored as one long list, the width tells it where each row wraps
     _tiles = std::make_unique<Tile[]>(static_cast<size_t>(w * h));
     _width = w;
     _height = h;
     std::copy(temp_tiles.begin(), temp_tiles.end(), &_tiles[0]);
 
-    // work out where the wizard starts, the middle of the first s tile, lab 4
+    // the wizard starts in the middle of the s tile, lab 4
+    // fallback, if a room has no s the start stays at the room's top left corner, so the game doesn't crash
     _start_position = _offset;
     const auto starts = find_tiles(START);
     if (!starts.empty())
@@ -377,6 +387,7 @@ LevelSystem::Tile LevelSystem::get_tile(sf::Vector2i p)
     }
 
     // the tiles are one long list, so tile (x, y) is at y times width plus x, lab 4
+    // e.g. column 2, row 2 in a 30 wide room = 2 * 30 + 2 = 62
     return _tiles[static_cast<size_t>((p.y * _width) + p.x)];
 }
 
@@ -413,7 +424,8 @@ bool LevelSystem::is_walkable(sf::Vector2i p)
 
 // Finding tiles
 
-// gives back the grid position of every tile of one type
+// gives back the grid position of every tile of one type, lab 5
+// e.g. find_tiles(ENEMY) gives back every n, the dungeon uses this to spawn enemies, chests and the knight
 std::vector<sf::Vector2i> LevelSystem::find_tiles(Tile type)
 {
     // out = the list we will give back, empty for now
@@ -452,7 +464,8 @@ std::vector<LevelSystem::TileRect> LevelSystem::get_groups(Tile type)
     std::vector<bool> used(static_cast<size_t>(_width * _height), false);
 
     // is_free = a small helper: is this tile the right type and not used yet?
-    auto is_free = [&](int x, int y) {
+    auto is_free = [&](int x, int y)
+    {
         return get_tile({x, y}) == type && !used[static_cast<size_t>(y * _width + x)];
     };
 
